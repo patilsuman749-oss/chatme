@@ -1,18 +1,11 @@
 /* ============================================================
-   Paste your Firebase web app config here.
-   ------------------------------------------------------------
-   Firebase console → Project settings (gear) → Your apps →
-   Web app (</>) → SDK setup and configuration → Config →
-   paste the six values below.
-
-   This config is public-safe: your data is protected by
-   firestore.rules, not by keeping this file secret.
+   Firebase web app config — ChatMe
    ============================================================ */
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000000000"
+  apiKey: "AIzaSyC1vEQSuBHSrcL-du-UQeYHZxFxhctX9N8",
+  authDomain: "chatme-31716.firebaseapp.com",
+  projectId: "chatme-31716",
+  storageBucket: "chatme-31716.firebasestorage.app",
+  messagingSenderId: "424562072298",
+  appId: "1:424562072298:web:21c1d39ecef08e5c51d593"
 };
