@@ -228,7 +228,9 @@ button { cursor: pointer; }
   padding: 12px 18px; background: var(--surface);
   border-bottom: 1px solid var(--line); z-index: 2;
 }
-.chat-header-text { display: flex; flex-direction: column; min-width: 0; }
+.chat-header-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.invite-btn { display: none; color: var(--primary); }
+.firebase-mode .invite-btn { display: grid; }
 .chat-header-name { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chat-header-status { font-size: 12px; color: var(--muted); }
 .back-btn { display: none; }
@@ -372,6 +374,7 @@ button { cursor: pointer; }
 }
 .toggle-input:checked + .toggle { background: var(--primary); }
 .toggle-input:checked + .toggle::after { transform: translateX(18px); }
+.firebase-mode .demo-row { display: none !important; }
 
 /* ---------- Toast ---------- */
 .toast {

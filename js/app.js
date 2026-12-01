@@ -27,6 +27,7 @@
     messageInput: $('messageInput'),
     sendButton: $('sendButton'),
     backButton: $('backButton'),
+    inviteButton: $('inviteButton'),
     attachButton: $('attachButton'),
     emojiButton: $('emojiButton'),
     emojiPanel: $('emojiPanel'),
@@ -44,6 +45,7 @@
   var toastTimer = null;
   var replyTimer = null;
   var typingTimer = null;
+  var typingDebounce = null;
 
   var AVATAR_COLORS = ['#0aa47e', '#7c6cf0', '#ef7c5a', '#2f80ed', '#d9518f', '#f2a93b', '#45aab3', '#8e6bb5'];
   var EMOJIS = ['😀', '😂', '😍', '🥰', '😎', '🤔', '👍', '👎', '❤️', '🔥', '🎉', '🙏', '👋', '😊', '😅', '😭', '🤝', '💯', '✨', '🚀', '☕', '🍕', '🐱', '🌈'];
@@ -159,6 +161,14 @@
 
   function renderChat() {
     var conv = getConversation(activeId);
+    if (API.getMode() === 'firebase') {
+      if (conv && conv.typing) {
+        el.typingLabel.textContent = (conv.name || 'They').split(' ')[0] + ' is typing…';
+        el.typing.classList.remove('hidden');
+      } else {
+        el.typing.classList.add('hidden');
+      }
+    }
     if (!conv) {
       el.chatName.textContent = '';
       el.chatStatus.textContent = '';
@@ -190,7 +200,8 @@
           '<div class="bubble">' +
             '<div class="bubble-text">' + escapeHTML(m.text) + '</div>' +
             '<div class="msg-meta"><span>' + escapeHTML(formatTime(m.ts)) + '</span>' +
-              (out ? '<span class="tick" title="Sent">✓✓</span>' : '') +
+              (out ? '<span class="tick" title="' + (m.read === false ? 'Sent' : 'Read') + '">' +
+                (m.read === false ? '✓' : '✓✓') + '</span>' : '') +
             '</div>' +
           '</div>' +
         '</div>';
@@ -303,8 +314,17 @@
     updateSendState();
     el.emojiPanel.classList.add('hidden');
     el.messageInput.focus();
+    clearTimeout(typingDebounce);
+    API.setTyping(false);
 
     scheduleReply(conversationId, text);
+  }
+
+  function signalTyping() {
+    if (API.getMode() !== 'firebase') return;
+    API.setTyping(true);
+    clearTimeout(typingDebounce);
+    typingDebounce = setTimeout(function () { API.setTyping(false); }, 1500);
   }
 
   function openSettings() {
@@ -323,8 +343,7 @@
     event.preventDefault();
     var name = el.nameInput.value.trim();
     if (!name) return;
-    API.setMe(name);
-    showApp();
+    Promise.resolve(API.setMe(name)).then(showApp);
   });
 
   el.conversationList.addEventListener('click', function (event) {
@@ -334,9 +353,20 @@
 
   el.searchInput.addEventListener('input', renderConversations);
   el.backButton.addEventListener('click', function () { el.app.classList.remove('show-chat'); });
+  el.inviteButton.addEventListener('click', function () {
+    var link = API.getInviteLink();
+    if (!link) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function () {
+        toast('Invite link copied — send it to a friend.');
+      }).catch(function () { toast(link); });
+    } else {
+      toast(link);
+    }
+  });
   el.composer.addEventListener('submit', function (event) { event.preventDefault(); sendMessage(); });
 
-  el.messageInput.addEventListener('input', function () { autoResize(); updateSendState(); });
+  el.messageInput.addEventListener('input', function () { autoResize(); updateSendState(); signalTyping(); });
   el.messageInput.addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -407,13 +437,16 @@
   el.switchUserButton.addEventListener('click', function () {
     clearTimeout(replyTimer);
     hideTyping();
-    API.setMe(null);
-    activeId = null;
-    el.app.classList.remove('show-chat');
-    closeSettings();
-    el.nameInput.value = '';
-    showOnboarding();
-    el.nameInput.focus();
+    clearTimeout(typingDebounce);
+    API.setTyping(false);
+    Promise.resolve(API.setMe(null)).then(function () {
+      activeId = null;
+      el.app.classList.remove('show-chat');
+      closeSettings();
+      el.nameInput.value = '';
+      showOnboarding();
+      el.nameInput.focus();
+    });
   });
 
   API.subscribe(function () {
@@ -432,6 +465,15 @@
   });
 
   /* ---------- start ---------- */
+  if (API.getMode() === 'firebase') document.body.classList.add('firebase-mode');
   updateSendState();
-  if (API.getMe()) showApp(); else showOnboarding();
+  API.ready().then(function () {
+    var error = API.getError && API.getError();
+    if (error) toast('Firebase: ' + error);
+    if (API.getMe()) showApp(); else showOnboarding();
+  }).catch(function (err) {
+    console.error('[ChatMe] startup failed:', err);
+    showOnboarding();
+    toast('Could not connect to Firebase.');
+  });
 })();

@@ -27,13 +27,36 @@ chatme/
 ├── index.html        # markup for onboarding, list, chat, settings
 ├── styles.css        # all styling (mobile-first)
 ├── js/
-│   ├── api.js        # data layer + transport contract (connect your backend here)
-│   └── app.js        # UI logic
+│   ├── api.js               # data layer + transport contract
+│   ├── firebase-config.js   # ← paste your Firebase web config here
+│   ├── firebase-backend.js  # Firebase auth + Firestore transport
+│   └── app.js               # UI logic
+├── firestore.rules  # ← paste into Firestore → Rules and publish
 ├── favicon.svg
 └── README.md
 ```
 
-## Connect your backend
+## Firebase backend (already wired)
+
+The Firebase code is in [`js/firebase-backend.js`](js/firebase-backend.js). To switch it on:
+
+1. **Authentication** → Sign-in method → enable **Anonymous** (this is what replaces the name-only onboarding with a real Firebase identity).
+2. **Firestore Database** → Create database → start in **production mode** → pick a region.
+3. **Project settings** (⚙️) → Your apps → Web app (`</>`) → SDK setup and configuration → copy the six values into [`js/firebase-config.js`](js/firebase-config.js).
+4. **Firestore Database → Rules** → paste the contents of [`firestore.rules`](firestore.rules) → **Publish**.
+5. Run with **Live Server** (`http://localhost:...`), not by double-clicking `index.html` — Firebase Auth needs a real origin. `localhost` is authorized by default. When you deploy, add your domain under Authentication → Settings → Authorized domains.
+
+Now the app talks to Firestore in real time and demo replies switch off automatically. To chat with a second person:
+
+- Click the 🔗 button in the chat header to copy an **invite link**.
+- Open that link on another device, or in a private/incognito window (a normal second tab shares the same anonymous login). Enter a different name there.
+- Messages, read receipts (✓ → ✓✓), typing indicator and presence all update live.
+
+Data model: `users/{uid}`, `rooms/{roomId}`, `rooms/{roomId}/messages/{messageId}`. The room id in the invite link is the shared secret — keep the link private. If you later want proper access control, restrict room reads/writes to `request.auth.uid in resource.data.members`.
+
+Until you fill in `firebase-config.js`, the app keeps running in local demo mode, so nothing breaks.
+
+## Connect a different backend
 
 The UI only talks to `ChatMeAPI`. Write an object implementing the methods below and load it **between** `api.js` and `app.js`:
 

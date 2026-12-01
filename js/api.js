@@ -138,7 +138,14 @@
     sendMessage: function (id, text, sender) { return transport.sendMessage(id, text, sender); },
     markRead: function (id) { return transport.markRead(id); },
     clearMessages: function (id) { return transport.clearMessages(id); },
-    seedIfEmpty: function (id, message) { return transport.seedIfEmpty(id, message); }
+    seedIfEmpty: function (id, message) { return transport.seedIfEmpty(id, message); },
+
+    /* Optional helpers used by the realtime backend. */
+    ready: function () { return transport.ready ? transport.ready() : Promise.resolve(); },
+    getMode: function () { return transport.getMode ? transport.getMode() : 'local'; },
+    getError: function () { return transport.getError ? transport.getError() : null; },
+    getInviteLink: function () { return transport.getInviteLink ? transport.getInviteLink() : ''; },
+    setTyping: function (yes) { if (transport.setTyping) return transport.setTyping(yes); }
   };
 
   global.ChatMeAPI = api;

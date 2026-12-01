@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// ChatMe security rules.
+// Anyone signed in can use a room, but the room id is a shared secret
+// (it travels in the invite link). Keep invite links private.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // A user may read anyone's profile but only edit their own.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Room id acts as the capability/secret.
+    match /rooms/{roomId} {
+      allow read, create, update, delete: if signedIn();
+
+      match /messages/{messageId} {
+        allow read, create, update, delete: if signedIn();
+      }
+    }
+  }
+}

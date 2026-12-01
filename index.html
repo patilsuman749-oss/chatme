@@ -80,6 +80,12 @@
           <span class="chat-header-name" id="chatName"></span>
           <span class="chat-header-status" id="chatStatus"></span>
         </div>
+        <button class="icon-btn invite-btn" id="inviteButton" type="button" aria-label="Invite a friend" title="Copy invite link">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/>
+            <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/>
+          </svg>
+        </button>
       </header>
 
       <div id="messages" class="messages" role="log" aria-live="polite"></div>
@@ -128,7 +134,7 @@
         <label for="settingsName" class="label">Your name</label>
         <input id="settingsName" class="input" type="text" maxlength="32" />
 
-        <label class="toggle-row" for="demoToggle">
+        <label class="toggle-row demo-row" for="demoToggle">
           <span>
             <span class="toggle-title">Demo replies</span>
             <span class="toggle-desc">Simulate the other person. Turn off for your backend.</span>
@@ -149,7 +155,13 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <!-- Firebase SDK (compat builds: plain <script> tags, no bundler needed) -->
+  <script src="js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/firebase-backend.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
