@@ -66,7 +66,9 @@
   var roomRef = db.collection('rooms').doc(roomId);
   var messagesRef = roomRef.collection('messages');
   var meRef = null;
-  var listenersAttached = false;
+  var listenerUid = null;
+  var unsubscribers = [];
+  var unsubUser = null;
 
   function notify() { API.notify(); }
 
@@ -96,6 +98,8 @@
         createdAt: FieldValue.serverTimestamp(),
         members: FieldValue.arrayUnion(cache.uid)
       }, { merge: true });
+    }).then(function () {
+      attachListeners(); // rebind realtime listeners to the current user
     });
   }
 
@@ -112,10 +116,14 @@
 
   /* ---------- realtime listeners ---------- */
   function attachListeners() {
-    if (listenersAttached) return;
-    listenersAttached = true;
+    if (listenerUid === cache.uid) return;
+    listenerUid = cache.uid;
 
-    messagesRef.orderBy('ts').onSnapshot(function (snapshot) {
+    unsubscribers.forEach(function (off) { try { off(); } catch (e) {} });
+    unsubscribers = [];
+    if (unsubUser) { try { unsubUser(); } catch (e) {} unsubUser = null; }
+
+    unsubscribers.push(messagesRef.orderBy('ts').onSnapshot(function (snapshot) {
       var list = [];
       var unread = 0;
       snapshot.forEach(function (doc) {
@@ -133,18 +141,20 @@
       });
       cache.messages[roomId] = list;
       cache.conversations[0].unread = unread;
+      cache.error = null;
       notify();
     }, function (err) {
       console.error('[ChatMe] messages listener failed:', err);
       cache.error = (err && err.message) || String(err);
       notify();
-    });
+    }));
 
-    roomRef.onSnapshot(function (snapshot) {
+    unsubscribers.push(roomRef.onSnapshot(function (snapshot) {
       var members = (snapshot.data() || {}).members || [];
       var other = members.filter(function (uid) { return uid !== cache.uid; })[0];
+      if (unsubUser) { try { unsubUser(); } catch (e) {} unsubUser = null; }
       if (other) {
-        db.collection('users').doc(other).onSnapshot(function (userSnapshot) {
+        unsubUser = db.collection('users').doc(other).onSnapshot(function (userSnapshot) {
           var user = userSnapshot.data() || {};
           cache.conversations[0].name = user.name || 'Chat partner';
           cache.conversations[0].online = !!user.online;
@@ -159,7 +169,7 @@
       }
     }, function (err) {
       console.error('[ChatMe] room listener failed:', err);
-    });
+    }));
   }
 
   /* ---------- Firebase transport ---------- */
